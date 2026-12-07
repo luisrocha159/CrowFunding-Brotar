@@ -16,6 +16,7 @@ Elegí el recorrido según el entorno del equipo.
 | --- | --- |
 | **Práctica guiada** (pasos de abajo) | PostgreSQL en Docker, cliente y API en el equipo, con cuentas y campañas preparadas. |
 | [Tres servicios en Docker](docs/docker-v3.md) | Frontend, API y PostgreSQL en contenedores con datos de evaluación y comprobaciones de salud. |
+| [QA en Railway](docs/railway-qa.md) | Instancia de evaluación con acceso privado para el equipo y datos persistentes. |
 | [Instalación nativa](docs/instalacion-nativa-v3.md) | PostgreSQL local con esquema, migraciones, categorías y registro de la primera cuenta. |
 
 Necesitás **Git**, **Node.js 24** (desde 24.13.0), **Bun 1.4.2**, **pnpm 11.19.0** mediante Corepack y **Docker Desktop** con el motor Linux en ejecución. Docker aloja PostgreSQL. La interfaz y la API se ejecutan en tu equipo.

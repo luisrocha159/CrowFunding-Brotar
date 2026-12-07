@@ -3,6 +3,9 @@ import { normalizeEmail, profileLabels, validateEmail, type AccessProfile } from
 import { PERSON_NAME, PERSON_NAME_HELP } from '../../../shared/validation/personName'
 import { phoneErrors } from '../../../../backend/src/shared/domain/phone'
 
+// The private QA gateway authenticates same-origin HTTP requests before they reach the API.
+const registrationCredentials = import.meta.env?.VITE_QA_HTTP_AUTH === 'true' ? 'same-origin' : 'omit'
+
 export type RegistrationValues = {
   firstName: string; lastName: string; email: string; password: string; confirmation: string
   phoneCountryCode: string; phoneNumber: string; profile: AccessProfile; terms: boolean
@@ -16,7 +19,7 @@ export async function checkEmailAvailability(email: string, signal?: AbortSignal
   const combined = signal ? AbortSignal.any([signal, timeout]) : timeout
   let response: Response
   try {
-    response = await send('/api/auth/email-availability', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: normalized }), signal: combined, credentials: 'omit', cache: 'no-store', redirect: 'error' })
+    response = await send('/api/auth/email-availability', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: normalized }), signal: combined, credentials: registrationCredentials, cache: 'no-store', redirect: 'error' })
   } catch { throw new RegistrationError('unavailable') }
   if (response.status === 429) throw new RegistrationError('busy')
   if (response.status !== 201) throw new RegistrationError('unavailable')
@@ -89,7 +92,7 @@ export async function registerAccount(values: RegistrationValues, signal?: Abort
   try {
     response = await send('/api/auth/register', {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
-      signal: combined, credentials: 'omit', cache: 'no-store', redirect: 'error'
+      signal: combined, credentials: registrationCredentials, cache: 'no-store', redirect: 'error'
     })
   } catch { throw new RegistrationError('unknown') }
   if (response.status === 400) {

@@ -22,3 +22,11 @@ test('buzón de revisión: entrega privada a dominios sintéticos sin SMTP ni de
     assert.equal((await readdir(directory)).length,1)
   }finally{await rm(directory,{recursive:true,force:true})}
 })
+
+test('el buzón privado QA genera enlaces con el origen HTTPS autorizado de su pasarela',()=>{
+  const qa={...env,BROTAR_RAILWAY_QA:'true',PUBLIC_WEB_ORIGIN:'https://brotar.example',CORS_ORIGINS:'https://brotar.example'}
+  assert.equal(reviewMailboxConfig(qa)?.origin,qa.PUBLIC_WEB_ORIGIN)
+  assert.equal(reviewMailboxConfig({...qa,CORS_ORIGINS:'https://otro.example'}),null)
+  assert.equal(reviewMailboxConfig({...qa,PUBLIC_WEB_ORIGIN:'http://brotar.example',CORS_ORIGINS:'http://brotar.example'}),null)
+  assert.equal(reviewMailboxConfig({...qa,NODE_ENV:'production'}),null)
+})

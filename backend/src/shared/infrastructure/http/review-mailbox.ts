@@ -10,8 +10,9 @@ export function reviewMailboxConfig(env:NodeJS.ProcessEnv){
     ||env.DATABASE_ENABLED!=='true'||!['127.0.0.1','localhost','::1'].includes(env.DB_HOST??''))return null
   try{
     const url=new URL(env.PUBLIC_WEB_ORIGIN??'')
-    if(!['http:','https:'].includes(url.protocol)||!['127.0.0.1','localhost','[::1]'].includes(url.hostname)
-      ||url.origin!==env.PUBLIC_WEB_ORIGIN)return null
+    const local=['127.0.0.1','localhost','[::1]'].includes(url.hostname)
+    const privateGateway=env.BROTAR_RAILWAY_QA==='true' && url.protocol==='https:' && env.CORS_ORIGINS===url.origin
+    if(!['http:','https:'].includes(url.protocol)||(!local && !privateGateway)||url.origin!==env.PUBLIC_WEB_ORIGIN)return null
     return {origin:url.origin,directory:resolve(env.BROTAR_REVIEW_MAIL_DIR??'private/review-mail')}
   }catch{return null}
 }

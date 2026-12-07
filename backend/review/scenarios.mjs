@@ -33,7 +33,7 @@ export async function buildReviewDataset({backend,manifest,checkpoint,key,sql,ap
       const current=await call('contacts',account)
       if(!current.verifiedAt){
         await call('contacts/email/request',account,{})
-        const dir=resolve(backend,'private/review-mail')
+        const dir=resolve(backend,process.env.BROTAR_REVIEW_MAIL_DIR??'private/review-mail')
         const messages=readdirSync(dir).filter(n=>n.endsWith('.txt')).sort().reverse().map(n=>readFileSync(resolve(dir,n),'utf8'))
         const token=messages.find(text=>text.includes('Para: '+account.email)&&text.includes('/verificar-correo#token='))?.match(/token=([a-f0-9]{64})/)?.[1]
         if(!token)throw new Error('No se encontró el enlace en el buzón de revisión para '+account.email)

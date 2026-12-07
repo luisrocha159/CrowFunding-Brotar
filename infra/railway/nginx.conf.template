@@ -1,0 +1,45 @@
+worker_processes 1;
+pid /run/brotar/nginx/nginx.pid;
+error_log stderr warn;
+events { worker_connections 256; }
+http {
+    include /etc/nginx/mime.types;
+    access_log off;
+    server_tokens off;
+    client_body_temp_path /run/brotar/nginx/body;
+    proxy_temp_path /run/brotar/nginx/proxy;
+    fastcgi_temp_path /run/brotar/nginx/fastcgi;
+    uwsgi_temp_path /run/brotar/nginx/uwsgi;
+    scgi_temp_path /run/brotar/nginx/scgi;
+
+    map $uri $upstream_cookie {
+        default $http_cookie;
+        /api/auth/register "";
+        /api/auth/email-availability "";
+    }
+    server {
+        listen ${PUBLIC_PORT};
+        server_name _;
+        root /srv/www;
+        client_max_body_size 8m;
+        auth_basic "Brotar QA";
+        auth_basic_user_file /run/brotar/gateway.htpasswd;
+        add_header X-Robots-Tag "noindex, nofollow" always;
+
+        location = /healthz {
+            auth_basic off;
+            proxy_pass http://127.0.0.1:${API_PORT}/api/health/ready;
+            proxy_set_header Authorization "";
+            proxy_set_header Cookie "";
+        }
+        location /api/ {
+            proxy_pass http://127.0.0.1:${API_PORT};
+            proxy_set_header Host $http_host;
+            proxy_set_header Authorization "";
+            proxy_set_header Cookie $upstream_cookie;
+            proxy_cookie_flags brotar_session secure httponly samesite=strict;
+        }
+        location /assets/ { try_files $uri =404; }
+        location / { try_files $uri $uri/ /index.html; }
+    }
+}
