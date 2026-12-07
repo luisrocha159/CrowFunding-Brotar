@@ -31,7 +31,7 @@ COPY backend/review /app/backend/review
 COPY scripts/review-config.mjs /app/scripts/review-config.mjs
 COPY infra/postgres-v2/*.sql infra/postgres-v2/baseline.json /app/infra/postgres-v2/
 COPY infra/postgres/verify.sql /app/infra/postgres/verify.sql
-COPY infra/railway/start.sh infra/railway/nginx.conf.template /app/infra/railway/
+COPY infra/railway/start.sh infra/railway/nginx.conf.template infra/railway/access.html /app/infra/railway/
 RUN chmod 755 /app/infra/railway/start.sh
 WORKDIR /app/backend
 ENV PORT=8080

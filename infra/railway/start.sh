@@ -30,6 +30,7 @@ printf '%s:%s\n' "$QA_USER" "$hash" > /run/brotar/gateway.htpasswd
 chown root:www-data /run/brotar/gateway.htpasswd
 chmod 0640 /run/brotar/gateway.htpasswd
 unset QA_PASSWORD hash
+export QA_GATE_TOKEN=$(openssl rand -hex 32)
 
 credential() {
   local file="/data/config/$1" value=${2:-}
@@ -89,7 +90,7 @@ unset POSTGRES_PASSWORD
 gosu brotar "${app_env[@]}" node --max-old-space-size=224 dist/main.js &
 api=$!
 export PUBLIC_PORT API_PORT
-envsubst '${PUBLIC_PORT} ${API_PORT}' < /app/infra/railway/nginx.conf.template > /run/brotar/nginx/nginx.conf
+envsubst '${PUBLIC_PORT} ${API_PORT} ${QA_GATE_TOKEN}' < /app/infra/railway/nginx.conf.template > /run/brotar/nginx/nginx.conf
 chown www-data:www-data /run/brotar/nginx/nginx.conf
 gosu www-data env -i PATH="$PATH" nginx -c /run/brotar/nginx/nginx.conf -g 'daemon off;' &
 nginx=$!

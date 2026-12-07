@@ -3,6 +3,7 @@ pid /run/brotar/nginx/nginx.pid;
 error_log stderr warn;
 events { worker_connections 256; }
 http {
+    map_hash_bucket_size 128;
     include /etc/nginx/mime.types;
     access_log off;
     server_tokens off;
@@ -12,8 +13,13 @@ http {
     uwsgi_temp_path /run/brotar/nginx/uwsgi;
     scgi_temp_path /run/brotar/nginx/scgi;
 
+    map $cookie_brotar_qa $qa_allowed {
+        default 0;
+        "${QA_GATE_TOKEN}" 1;
+    }
+    limit_req_zone $binary_remote_addr zone=qa_login:1m rate=5r/s;
     map $uri $upstream_cookie {
-        default $http_cookie;
+        default "brotar_session=$cookie_brotar_session";
         /api/auth/register "";
         /api/auth/email-availability "";
     }
@@ -22,7 +28,22 @@ http {
         server_name _;
         root /srv/www;
         client_max_body_size 8m;
-        auth_basic "Brotar QA";
+        error_page 418 =200 /_qa/access;
+        location = /_qa/access {
+            alias /app/infra/railway/access.html;
+            default_type text/html;
+            charset utf-8;
+            add_header Cache-Control "no-store";
+        }
+        location = /_qa/session {
+            limit_req zone=qa_login burst=10 nodelay;
+            auth_basic "Brotar QA";
+            error_page 401 = @qa_denied;
+            alias /app/infra/railway/access.html;
+            add_header Cache-Control "no-store";
+            add_header Set-Cookie "brotar_qa=${QA_GATE_TOKEN}; Path=/; Max-Age=43200; Secure; HttpOnly; SameSite=Strict";
+        }
+        location @qa_denied { return 403; }
         auth_basic_user_file /run/brotar/gateway.htpasswd;
         add_header X-Robots-Tag "noindex, nofollow" always;
 
@@ -33,13 +54,14 @@ http {
             proxy_set_header Cookie "";
         }
         location /api/ {
+            if ($qa_allowed = 0) { return 403; }
             proxy_pass http://127.0.0.1:${API_PORT};
             proxy_set_header Host $http_host;
             proxy_set_header Authorization "";
             proxy_set_header Cookie $upstream_cookie;
             proxy_cookie_flags brotar_session secure httponly samesite=strict;
         }
-        location /assets/ { try_files $uri =404; }
-        location / { try_files $uri $uri/ /index.html; }
+        location /assets/ { if ($qa_allowed = 0) { return 403; } try_files $uri =404; }
+        location / { if ($qa_allowed = 0) { return 418; } try_files $uri $uri/ /index.html; }
     }
 }

@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Acceso del equipo · Brotar</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f2f6f2;color:#173c2f;font:1rem/1.5 system-ui,sans-serif}main{width:min(92vw,26rem);padding:2rem;border:1px solid #cbd9ce;border-radius:1rem;background:white}h1{font-size:1.7rem;margin:0}label{display:block;font-weight:650;margin-top:1rem}input,button{display:block;width:100%;font:inherit;padding:.75rem;border-radius:.5rem}input{border:1px solid #83968b}button{margin-top:1.5rem;background:#174f39;color:white;border:0;font-weight:650;cursor:pointer}#error{color:#903321}
+</style><main><h1>Acceso del equipo</h1><p>Ingresá con la clave privada de QA. Después podrás elegir tu cuenta de Brotar.</p>
+<form id="gate"><label for="user">Usuario del equipo</label><input id="user" value="equipo" autocomplete="username" required>
+<label for="pass">Clave privada de QA</label><input id="pass" type="password" autocomplete="current-password" required autofocus>
+<p id="error" role="alert"></p><button>Entrar a Brotar</button></form></main>
+<script>
+const form=document.querySelector('form'), error=document.querySelector('#error'), button=form.querySelector('button');
+form.addEventListener('submit',async event=>{
+  event.preventDefault();button.disabled=true;error.textContent='';
+  try{
+    const pair=document.querySelector('#user').value.trim()+':'+document.querySelector('#pass').value.trim();
+    const response=await fetch('/_qa/session',{headers:{Authorization:'Basic '+btoa(pair)},cache:'no-store',credentials:'same-origin'});
+    if(!response.ok){error.textContent=response.status===403?'Revisá el usuario y la clave privada del equipo.':'No se pudo validar el acceso. Volvé a intentar.';return}
+    if(location.pathname.startsWith('/_qa/')) location.replace('/explorar'); else location.reload();
+  }catch{error.textContent='No se pudo conectar con Brotar. Volvé a intentar.'}
+  finally{button.disabled=false}
+});
+</script></html>

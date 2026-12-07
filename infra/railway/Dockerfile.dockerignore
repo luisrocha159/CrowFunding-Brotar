@@ -29,3 +29,5 @@
 !infra/postgres/verify.sql
 !scripts/
 !scripts/review-config.mjs
+
+!infra/railway/access.html
